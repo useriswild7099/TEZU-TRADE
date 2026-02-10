@@ -6,7 +6,7 @@ const { width } = Dimensions.get('window');
 import { DataService } from '../utils/dataService';
 import { getRandomPhrase } from '../utils/localizedPhrases';
 
-export const ProfileScreen = ({ theme, user, onLogout }: { theme: any, user: any, onLogout: () => void }) => {
+export const ProfileScreen = ({ theme, user, onLogout, toggleTheme, isNightMode }: { theme: any, user: any, onLogout: () => void, toggleTheme: () => void, isNightMode: boolean }) => {
   const [myListings, setMyListings] = useState<any[]>([]);
   const [sellerOffers, setSellerOffers] = useState<any[]>([]);
   const [boughtItems, setBoughtItems] = useState<any[]>([]);
@@ -173,9 +173,9 @@ export const ProfileScreen = ({ theme, user, onLogout }: { theme: any, user: any
                       <TouchableOpacity onPress={() => handleDelete(item._id)} style={styles.deleteBtn}>
                         <Trash2 size={20} color="#FF6347" />
                       </TouchableOpacity>
-                      {item.status === 'Awaiting Pickup' && (
+                      {(item.status === 'Awaiting Pickup' || (item.status === 'Sold' && item.delivery_type === 'Self-Pickup')) && (
                         <View style={styles.otpTag}>
-                          <Text style={styles.otpTagText}>OTP: {item.pickup_otp}</Text>
+                          <Text style={styles.otpTagText}>OTP: {item.pickup_otp || item.delivery_otp}</Text>
                         </View>
                       )}
                     </View>
@@ -262,6 +262,18 @@ export const ProfileScreen = ({ theme, user, onLogout }: { theme: any, user: any
         </View>
 
         <View style={styles.settingsSection}>
+          <Text style={[styles.sectionTitle, { color: theme.text, marginBottom: 12, marginLeft: 16 }]}>SETTINGS & APPEARANCE</Text>
+          <TouchableOpacity 
+            style={[styles.settingsItem, { backgroundColor: theme.cardBg, borderColor: theme.border, marginBottom: 12 }]} 
+            onPress={toggleTheme}
+          >
+            <Clock size={20} color={isNightMode ? "#FFD700" : "#800000"} />
+            <Text style={[styles.logoutText, { color: theme.text }]}>Appearance: {isNightMode ? 'Dark' : 'Light'}</Text>
+            <View style={{ flex: 1, alignItems: 'flex-end' }}>
+              <ChevronRight size={20} color="gray" />
+            </View>
+          </TouchableOpacity>
+
           <TouchableOpacity style={[styles.settingsItem, { backgroundColor: theme.cardBg, borderColor: theme.border }]} onPress={onLogout}>
             <LogOut size={20} color="#FF6347" />
             <Text style={styles.logoutText}>Sign Out</Text>

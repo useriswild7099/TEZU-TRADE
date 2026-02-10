@@ -85,10 +85,13 @@ const ReviewSchema = new mongoose.Schema({
 const Review = mongoose.model('Review', ReviewSchema);
 
 const MessageSchema = new mongoose.Schema({
-  sender_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-  receiver_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-  listing_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Listing' },
-  text: String,
+  buyer_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  runner_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  buyer_room_no: String,
+  delivery_type: { type: String, enum: ['Self-Pickup', 'Runner'], default: 'Self-Pickup' },
+  pickup_otp: String,
+  delivery_otp: String,
+  is_urgent: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now }
 });
 const Message = mongoose.model('Message', MessageSchema);
@@ -264,19 +267,22 @@ app.get('/api/listings/:id', async (req, res) => {
 });
 
 app.post('/api/listings/:id/buy', async (req, res) => {
-  const { buyer_id, delivery_type } = req.body;
-  if (!buyer_id) return res.status(400).json({ success: false, message: 'buyer_id is required' });
+  const { buyer_id, delivery_type, room_number } = req.body;
   try {
-    const listing = await Listing.findById(req.params.id);
-    if (!listing) return res.status(404).json({ success: false, message: 'Listing not found' });
-    
-    listing.buyer_id = buyer_id;
-    listing.delivery_type = delivery_type || 'Self-Pickup';
-    listing.status = 'Sold';
-    await listing.save();
-    res.json({ success: true, listing });
+    const delivery_otp = delivery_type === 'Self-Pickup' 
+      ? Math.floor(1000 + Math.random() * 9000).toString() 
+      : null;
+
+    const listing = await Listing.findByIdAndUpdate(req.params.id, {
+      buyer_id,
+      delivery_type,
+      buyer_room_no: room_number,
+      status: 'Sold',
+      delivery_otp // For Self-Pickup, this is generated now. For Runner, it's generated at pickup.
+    }, { new: true });
+    res.json(listing);
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ error: err.message });
   }
 });
 

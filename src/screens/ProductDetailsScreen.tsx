@@ -80,21 +80,41 @@ export const ProductDetailsScreen = ({ route, navigation, theme, user }: any) =>
   };
 
   const handleBuy = () => {
+    Alert.prompt(
+      'Enter Delivery Details',
+      'Please provide your Room Number for precise delivery (e.g. 102 Patkai)',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Next', 
+          onPress: (roomNo: string | undefined) => {
+            if (!roomNo) {
+              Alert.alert('Required', 'Room number is needed for delivery.');
+              return;
+            }
+            showDeliveryOptions(roomNo);
+          }
+        }
+      ]
+    );
+  };
+
+  const showDeliveryOptions = (roomNo: string) => {
     Alert.alert(
       'Delivery Options',
       'How would you like to receive this item?',
       [
-        { text: 'Self Pickup (Free)', onPress: () => processPurchase(false) },
-        { text: 'Campus Runner (₹10-20)', onPress: () => processPurchase(true) },
+        { text: 'Self Pickup (Free)', onPress: () => processPurchase(false, roomNo) },
+        { text: 'Campus Runner (₹10-20)', onPress: () => processPurchase(true, roomNo) },
         { text: 'Cancel', style: 'cancel' }
       ]
     );
   };
 
-  const processPurchase = async (withRunner: boolean) => {
+  const processPurchase = async (withRunner: boolean, roomNumber: string) => {
     setLoading(true);
     try {
-      await DataService.buyItem(listing._id, user.id, withRunner);
+      await DataService.buyItem(listing._id, user.id, withRunner, roomNumber);
       Alert.alert('Success!', withRunner ? 'Runner requested. Check your active orders.' : 'Item reserved. Contact seller for location.');
       navigation.goBack();
     } catch (e) {

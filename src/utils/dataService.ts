@@ -68,11 +68,15 @@ export const DataService = {
     return res.json();
   },
 
-  async buyItem(listingId: string, buyerId: string, withRunner: boolean) {
+  async buyItem(listingId: string, buyerId: string, withRunner: boolean, roomNumber?: string) {
     const res = await fetch(`${API_URL}/listings/${listingId}/buy`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ buyer_id: buyerId, delivery_type: withRunner ? 'Runner' : 'Self-Pickup' })
+      body: JSON.stringify({ 
+        buyer_id: buyerId, 
+        delivery_type: withRunner ? 'Runner' : 'Self-Pickup',
+        room_number: roomNumber
+      })
     });
     return res.json();
   },

@@ -147,7 +147,7 @@ export const GigsScreen = ({ theme, user }: { theme: any, user: any }) => {
                 id: activeTask._id,
                 itemTitle: activeTask.title,
                 pickupLocation: activeTask.hostel,
-                dropLocation: 'Buyer Hostel',
+                dropLocation: activeTask.buyer_room_no || 'Buyer Hostel',
                 payout: Math.max(15, activeTask.price * 0.05),
                 status: 'ongoing'
               }} 
