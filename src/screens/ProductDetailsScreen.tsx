@@ -12,7 +12,20 @@ export const ProductDetailsScreen = ({ route, navigation, theme, user }: any) =>
   const [seller, setSeller] = useState<any>(null);
   const [offerAmount, setOfferAmount] = useState('');
   const [showOfferInput, setShowOfferInput] = useState(false);
+  const [hasOffer, setHasOffer] = useState(false); // Track if user has an offer for privacy wall
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    // Check if current user has an offer pending
+    const checkOffer = async () => {
+      try {
+        const offers = await DataService.getOffers(listing._id);
+        const myOffer = offers.find((o: any) => o.buyer_id._id === user.id);
+        if (myOffer) setHasOffer(true);
+      } catch (e) { console.log(e); }
+    };
+    checkOffer();
+  }, [listing._id]);
 
   useEffect(() => {
     fetchSeller();
@@ -41,6 +54,28 @@ export const ProductDetailsScreen = ({ route, navigation, theme, user }: any) =>
       Alert.alert('Error', 'Could not send offer.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleReport = () => {
+    Alert.alert(
+      'Report Listing',
+      'Why are you reporting this item?',
+      [
+        { text: 'Spam', onPress: () => submitReport('Spam') },
+        { text: 'Inappropriate', onPress: () => submitReport('Inappropriate') },
+        { text: 'Suspicious/Scam', onPress: () => submitReport('Suspicious') },
+        { text: 'Cancel', style: 'cancel' }
+      ]
+    );
+  };
+
+  const submitReport = async (reason: string) => {
+    try {
+      await DataService.reportListing(listing._id, reason, user.id);
+      Alert.alert('Thank You', 'Your report has been sent to campus admins for review.');
+    } catch (e) {
+      Alert.alert('Error', 'Failed to send report.');
     }
   };
 
@@ -161,12 +196,25 @@ export const ProductDetailsScreen = ({ route, navigation, theme, user }: any) =>
                 <Text style={[styles.sellerName, { color: theme.text }]}>{seller?.name || 'Loading...'}</Text>
                 <Text style={styles.sellerJoinDate}>Member since {new Date(seller?.createdAt || Date.now()).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</Text>
               </View>
-              <View style={styles.trustBadge}>
-                <Star size={14} color="#FFD700" fill="#FFD700" />
-                <Text style={styles.trustScore}>{seller?.trustScore || '4.8'}</Text>
+              <View style={{ alignItems: 'flex-end', justifyContent: 'center' }}>
+                <View style={[styles.trustBadge, { marginBottom: 8 }]}>
+                  <Star size={14} color="#FFD700" fill="#FFD700" />
+                  <Text style={styles.trustScore}>{seller?.trustScore || '4.8'}</Text>
+                </View>
+                <TouchableOpacity onPress={handleReport}>
+                  <Text style={{ color: '#FF3B30', fontSize: 12, fontWeight: '600' }}>Report 🚩</Text>
+                </TouchableOpacity>
               </View>
             </View>
           </TouchableOpacity>
+
+          {!hasOffer && listing.seller_id !== user.id && (
+            <View style={{ backgroundColor: '#FFF9C4', padding: 12, borderRadius: 12, marginBottom: 20 }}>
+              <Text style={{ fontSize: 12, color: '#827717', fontWeight: '500' }}>
+                🔒 Seller contact info is hidden until you make an offer.
+              </Text>
+            </View>
+          )}
 
           <View style={styles.safetyCard}>
             <Shield size={20} color="#008080" />

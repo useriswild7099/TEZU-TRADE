@@ -1,6 +1,8 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 require('dotenv').config();
 
 const app = express();
@@ -13,7 +15,16 @@ cloudinary.config({
 });
 
 app.use(cors());
+app.use(helmet());
 app.use(express.json());
+
+// Rate Limiting: 100 requests per 15 minutes
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  message: { error: 'Too many requests, please slow down.' }
+});
+app.use('/api/', limiter);
 
 // MongoDB Connection
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/tezu_trade_db';
@@ -197,11 +208,47 @@ app.post('/api/listings', async (req, res) => {
       final_image_url = uploadRes.secure_url;
     }
 
-    const listing = new Listing({ ...rest, image_url: final_image_url });
+    const listing = new Listing({ ...rest, image_url: final_image_url, createdAt: new Date() });
     await listing.save();
     res.json(listing);
   } catch (err) {
     console.error('Listing Upload Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- REPORTING SYSTEM (Discord Webhook) ---
+app.post('/api/listings/report', async (req, res) => {
+  const { listingId, reason, userId } = req.body;
+  const DISCORD_WEBHOOK = process.env.DISCORD_WEBHOOK_URL;
+
+  if (!DISCORD_WEBHOOK) {
+    console.warn('Discord Webhook not configured, report skipped.');
+    return res.json({ success: true, message: 'Reported locally' });
+  }
+
+  try {
+    const listing = await Listing.findById(listingId);
+    const user = await User.findById(userId);
+
+    await fetch(DISCORD_WEBHOOK, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        embeds: [{
+          title: "🚨 ITEM REPORTED",
+          color: 15158332,
+          fields: [
+            { name: "Item", value: listing?.title || listingId },
+            { name: "Reason", value: reason },
+            { name: "Reported By", value: user?.email || userId }
+          ],
+          timestamp: new Date().toISOString()
+        }]
+      })
+    });
+    res.json({ success: true });
+  } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
@@ -251,6 +298,16 @@ app.get('/api/offers/seller/:userId', async (req, res) => {
     const offers = await Offer.find({ listing_id: { $in: listingIds } })
       .populate('buyer_id', 'name phone')
       .populate('listing_id', 'title');
+    res.json(offers);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/offers/listing/:listingId', async (req, res) => {
+  try {
+    const offers = await Offer.find({ listing_id: req.params.listingId })
+      .populate('buyer_id', 'name hostel trustScore');
     res.json(offers);
   } catch (err) {
     res.status(500).json({ error: err.message });

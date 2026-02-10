@@ -137,8 +137,22 @@ export const DataService = {
     return res.json();
   },
 
+  async getOffers(listingId: string) {
+    const res = await fetch(`${API_URL}/offers/listing/${listingId}`);
+    return res.json();
+  },
+
   async getSellerOffers(sellerId: string) {
     const res = await fetch(`${API_URL}/offers/seller/${sellerId}`);
+    return res.json();
+  },
+
+  async reportListing(listingId: string, reason: string, userId: string) {
+    const res = await fetch(`${API_URL}/listings/report`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ listingId, reason, userId })
+    });
     return res.json();
   },
 

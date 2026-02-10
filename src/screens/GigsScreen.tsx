@@ -44,6 +44,28 @@ export const GigsScreen = ({ theme, user }: { theme: any, user: any }) => {
     }
   };
 
+  const handleReport = (listingId: string) => {
+    Alert.alert(
+      'Report Issue',
+      'Describe the problem with this task:',
+      [
+        { text: 'Seller No-Show', onPress: () => submitReport(listingId, 'Seller No-Show') },
+        { text: 'Item Not as Described', onPress: () => submitReport(listingId, 'Item Discrepancy') },
+        { text: 'Unsafe Interaction', onPress: () => submitReport(listingId, 'Unsafe Behavior') },
+        { text: 'Cancel', style: 'cancel' }
+      ]
+    );
+  };
+
+  const submitReport = async (listingId: string, reason: string) => {
+    try {
+      await DataService.reportListing(listingId, reason, user.id);
+      Alert.alert('Reported', 'Campus admins have been notified.');
+    } catch (e) {
+      Alert.alert('Error', 'Failed to send report.');
+    }
+  };
+
   const verifyOtp = async () => {
     if (otp.length !== 4) {
       Alert.alert('Invalid Input', 'Please enter a 4-digit OTP.');
@@ -110,6 +132,13 @@ export const GigsScreen = ({ theme, user }: { theme: any, user: any }) => {
 
               <TouchableOpacity style={styles.verifyBtn} onPress={verifyOtp}>
                 <Text style={styles.verifyText}>Verify & Proceed</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity 
+                style={{ marginTop: 16, alignItems: 'center' }} 
+                onPress={() => handleReport(activeTask._id)}
+              >
+                <Text style={{ color: '#FF3B30', fontSize: 13, fontWeight: '600' }}>Report an issue with this task 🚩</Text>
               </TouchableOpacity>
             </View>
             <Text style={styles.taskLabel}>ONGOING TASK</Text>

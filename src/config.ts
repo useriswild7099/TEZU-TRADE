@@ -1,7 +1,9 @@
 export const CONFIG = {
   // Using LAN IP for mobile accessibility (Expo Go)
   // Update this to your local machine IP
-  API_URL: 'http://10.55.19.156:5000/api',
+  // API_URL: 'http://10.55.19.156:5000/api', // Local Development
+  API_URL: 'https://tezu-trade-backend.onrender.com/api', 
+
   
   CAMPUS: {
     NAME: 'Tezpur University',
