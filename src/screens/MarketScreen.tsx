@@ -49,6 +49,15 @@ export const MarketScreen = ({ theme, user, navigation }: { theme: any, user: an
     fetchListings();
   }, [activeCategory, debouncedSearch]);
 
+  const getTimeAgo = (date: any) => {
+    if (!date) return 'Just now';
+    const seconds = Math.floor((new Date().getTime() - new Date(date).getTime()) / 1000);
+    if (seconds < 60) return 'Just now';
+    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+    if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+    return `${Math.floor(seconds / 86400)}d ago`;
+  };
+
   const ItemCard = ({ item }: { item: any }) => (
     <TouchableOpacity 
       style={[styles.card, { backgroundColor: theme.cardBg, borderColor: theme.border }]}
@@ -84,9 +93,9 @@ export const MarketScreen = ({ theme, user, navigation }: { theme: any, user: an
         <View style={styles.cardFooter}>
           <View style={styles.locationContainer}>
             <MapPin size={12} color="gray" />
-            <Text style={styles.locationText} numberOfLines={1}>{item.hostel}</Text>
+            <Text style={styles.locationText} numberOfLines={1}>{item.hostel || 'Campus'}</Text>
           </View>
-          <Text style={styles.dateText}>Just now</Text>
+          <Text style={styles.dateText}>{getTimeAgo(item.createdAt)}</Text>
         </View>
       </View>
     </TouchableOpacity>

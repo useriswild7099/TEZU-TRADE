@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, Alert, ActivityIndicator, TextInput, Dimensions, Platform, StatusBar } from 'react-native';
+import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, Alert, ActivityIndicator, TextInput, Dimensions, Platform, StatusBar, FlatList } from 'react-native';
 import { ChevronLeft, Share2, Heart, Shield, Star, MessageCircle, Wallet, Zap, Clock, MapPin, Info, ShoppingBag } from 'lucide-react-native';
 import { DataService } from '../utils/dataService';
 import { getOptimizedImage } from '../utils/imageUtils';
@@ -75,13 +75,24 @@ export const ProductDetailsScreen = ({ route, navigation, theme, user }: any) =>
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Full Image Gallery */}
         <View style={styles.imageContainer}>
-          {listing.image_url ? (
-            <Image source={{ uri: getOptimizedImage(listing.image_url, 'detail') }} style={styles.image} />
-          ) : (
-            <View style={[styles.image, { backgroundColor: '#F0F0F0', justifyContent: 'center', alignItems: 'center' }]}>
-              <ShoppingBag size={64} color="#CCC" />
-            </View>
-          )}
+          <FlatList
+            data={listing.image_urls && Array.isArray(listing.image_urls) && listing.image_urls.length > 0 ? listing.image_urls : (listing.image_url ? [listing.image_url] : [])}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            renderItem={({ item }) => (
+              <Image 
+                source={{ uri: getOptimizedImage(item, 'detail') }} 
+                style={{ width, height: 300, resizeMode: 'cover' }} 
+              />
+            )}
+            keyExtractor={(item, index) => index.toString()}
+            ListEmptyComponent={
+              <View style={[styles.image, { backgroundColor: '#F0F0F0', justifyContent: 'center', alignItems: 'center' }]}>
+                <ShoppingBag size={64} color="#CCC" />
+              </View>
+            }
+          />
           
           <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
             <ChevronLeft color="#FFF" />

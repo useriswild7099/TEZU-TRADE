@@ -13,11 +13,17 @@ export const SellScreen = ({ theme, user }: { theme: any, user: any }) => {
   const [isUrgent, setIsUrgent] = useState(false);
   const [category, setCategory] = useState('Others');
   const [image, setImage] = useState<string | null>(null);
+  const [images, setImages] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   
   const categories = CONFIG.CAMPUS.CATEGORIES.filter(c => c !== 'All');
 
   const pickImage = async () => {
+    if (images.length >= 4) {
+      Alert.alert('Limit Reached', 'You can only upload up to 4 images.');
+      return;
+    }
+
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
       Alert.alert('Permission Denied', 'We need camera roll permissions to upload images.');
@@ -33,7 +39,7 @@ export const SellScreen = ({ theme, user }: { theme: any, user: any }) => {
     });
 
     if (!result.canceled && result.assets && result.assets[0].base64) {
-      setImage(`data:image/jpeg;base64,${result.assets[0].base64}`);
+      setImages([...images, `data:image/jpeg;base64,${result.assets[0].base64}`]);
     }
   };
 
@@ -56,7 +62,7 @@ export const SellScreen = ({ theme, user }: { theme: any, user: any }) => {
         title,
         price: parseFloat(price),
         category,
-        image_url: image, // New Cloudinary-ready Base64
+        images, // Sending multiple images
         is_urgent: isUrgent,
         hostel: user.hostel,
         status: 'Available'
@@ -77,20 +83,37 @@ export const SellScreen = ({ theme, user }: { theme: any, user: any }) => {
   return (
     <ScrollView style={[styles.container, { backgroundColor: theme.bg }]}>
       <View style={styles.content}>
-        <TouchableOpacity 
-          style={[styles.cameraBox, { backgroundColor: theme.cardBg }]} 
-          onPress={pickImage}
+        <ScrollView 
+          horizontal 
+          showsHorizontalScrollIndicator={false} 
+          style={styles.imageScroll}
+          contentContainerStyle={{ alignItems: 'center' }}
         >
-          {image ? (
-            <Image source={{ uri: image }} style={styles.imagePreview} />
-          ) : (
-            <>
-              <Camera size={40} color="#800000" />
-              <Text style={styles.cameraText}>Tap to Scan Item or Photo</Text>
-              <Text style={styles.cameraSub}>Max 4 photos as per PRD</Text>
-            </>
-          )}
-        </TouchableOpacity>
+          <TouchableOpacity 
+            style={[styles.cameraBox, { backgroundColor: theme.cardBg, width: images.length > 0 ? 100 : '100%' }]} 
+            onPress={pickImage}
+          >
+            <Camera size={images.length > 0 ? 24 : 40} color="#800000" />
+            {images.length === 0 && (
+              <>
+                <Text style={styles.cameraText}>Tap to Scan Item or Photo</Text>
+                <Text style={styles.cameraSub}>Max 4 photos as per PRD</Text>
+              </>
+            )}
+          </TouchableOpacity>
+
+          {images.map((img, index) => (
+            <View key={index} style={styles.previewItem}>
+              <Image source={{ uri: img }} style={styles.imagePreviewSmall} />
+              <TouchableOpacity 
+                style={styles.removeBtn} 
+                onPress={() => setImages(images.filter((_, i) => i !== index))}
+              >
+                <Text style={{ color: 'white', fontWeight: 'bold' }}>X</Text>
+              </TouchableOpacity>
+            </View>
+          ))}
+        </ScrollView>
 
         <View style={styles.form}>
           <View style={styles.inputGroup}>
@@ -185,6 +208,26 @@ const styles = StyleSheet.create({
   cameraBox: { height: 180, borderRadius: 20, borderWidth: 2, borderColor: '#80000033', borderStyle: 'dashed', justifyContent: 'center', alignItems: 'center', marginBottom: 24 },
   cameraText: { fontSize: 16, fontWeight: 'bold', marginTop: 10, color: '#800000' },
   cameraSub: { fontSize: 12, color: 'gray', marginTop: 4 },
+  imageScroll: { marginBottom: 20 },
+  previewItem: { marginLeft: 10, position: 'relative' },
+  imagePreviewSmall: { width: 100, height: 100, borderRadius: 12 },
+  removeBtn: { 
+    position: 'absolute', 
+    top: -5, 
+    right: -5, 
+    backgroundColor: '#FF3B30', 
+    borderRadius: 10, 
+    width: 20, 
+    height: 20, 
+    justifyContent: 'center', 
+    alignItems: 'center',
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 1.41
+  },
+  imagePreview: { width: '100%', height: '100%', borderRadius: 12 },
   form: { paddingHorizontal: 8 },
   inputGroup: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#ddd', marginBottom: 24, paddingBottom: 8 },
   input: { flex: 1, marginLeft: 10, fontSize: 16 },
@@ -208,5 +251,4 @@ const styles = StyleSheet.create({
   postBtnText: { color: '#FFF', fontSize: 18, fontWeight: 'bold' },
   tipCard: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 12, borderWidth: 1, marginBottom: 20, borderStyle: 'dashed' },
   tipText: { flex: 1, marginLeft: 10, fontSize: 12, fontWeight: '500' },
-  imagePreview: { width: '100%', height: '100%', borderRadius: 12 },
 });

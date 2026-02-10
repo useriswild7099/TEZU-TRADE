@@ -39,7 +39,9 @@ const ListingSchema = new mongoose.Schema({
   title: { type: String, required: true },
   price: Number,
   category: String,
-  image_url: String, // Base64 or URL
+  description: String,
+  image_url: String, // Primary image
+  image_urls: [String], // Array of all images
   hostel: String,
   seller_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   buyer_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
